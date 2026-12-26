@@ -58,6 +58,9 @@ function requireUser(req, res, next) {
   next();
 }
 
+const total_words = 350;
+const overlap = 35;
+
 const allowedAudioType = [
   "audio/mpeg",
   "audio/wav",
@@ -147,7 +150,7 @@ app.post(
             response = await ImageExtract(file.path, file.mimetype);
           }
 
-          const newChunk = chunkText(response, 200, 100);
+          const newChunk = chunkText(response, total_words, overlap);
           if (newChunk.length === 0) {
             throw new Error(`No readable text found in ${file.originalname}`);
           }
@@ -493,7 +496,10 @@ app.post("/api/session", requireUser, async (req, res) => {
   }
 });
 
-const clientDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/dist");
+const clientDir = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../frontend/dist",
+);
 
 if (existsSync(path.join(clientDir, "index.html"))) {
   app.use(express.static(clientDir));
@@ -509,8 +515,8 @@ const InitializeConnection = async () => {
   try {
     await main();
     console.log("MongoDb connected...");
-    const Port=process.env.PORT || 3000;
-    app.listen(Port,"0.0.0.0" ,() => {
+    const Port = process.env.PORT || 3000;
+    app.listen(Port, "0.0.0.0", () => {
       console.log(`Server Listining On port:${Port}`);
     });
   } catch (err) {

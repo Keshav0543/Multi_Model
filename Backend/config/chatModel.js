@@ -9,6 +9,7 @@ const ChatModel = async (data) => {
     const response = await ai.models.generateContent({
       model: "gemini-3.6-flash",
       config: {
+        temperature: 0.5,
         systemInstruction: `
 You are a helpful AI assistant that answers questions based on the provided context from the user's uploaded files.
 
