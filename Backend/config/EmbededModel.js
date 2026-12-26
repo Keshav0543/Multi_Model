@@ -4,7 +4,7 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_API_KEY,
 });
 
-const embedding = [];
+
 async function createEmbedding(text) {
   try {
     const response = await ai.models.embedContent({
@@ -12,8 +12,12 @@ async function createEmbedding(text) {
       contents: text,
     });
 
-    embedding.push(...response.embeddings.map((e) => e.values));
-    return embedding;
+    const vectors = response.embeddings.map(e => e.values);
+    const size = Array.isArray(text) ? text.length : 1;
+    if (vectors.length !== size || vectors.some(v => !v?.length)) {
+      throw new Error("Unexpected embedding response");
+    }
+    return Array.isArray(text) ? vectors : vectors[0];
   } catch (err) {
     console.log(err.message);
     throw err;

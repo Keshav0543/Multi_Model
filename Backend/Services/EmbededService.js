@@ -14,7 +14,7 @@ async function generateEmbedding(chunks, sessionId, documentId, userId) {
 
     const result = await Promise.all(
       batch.map((data, index) => {
-        limit(async () => {
+        return limit(async () => {
           const result = await createEmbedding(data); //return embeddings
           return result.map((data, idx) => ({
             userId,
