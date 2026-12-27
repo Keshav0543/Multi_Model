@@ -1,12 +1,62 @@
 import { PDFParse } from "pdf-parse";
 import { GoogleGenAI } from "@google/genai";
-import fs from "fs";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
+import fs from "node:fs/promises";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GOOGLE_API_KEY,
 });
 
 const MIN_TEXT_CHARS = 50;
+
+const analyzePdf = async (Pathfile) => {
+  let imgcount = 0;
+  let text = "";
+
+  const buffer = await fs.readFile(Pathfile);
+
+  const loadingContent = pdfjsLib.getDocument({
+    data: new Uint8Array(buffer),
+  });
+  const pdf = await loadingContent.promise;
+
+  const imageOps = [
+    pdfjsLib.OPS.paintImageXObject,
+    pdfjsLib.OPS.paintInlineImageXObject,
+    pdfjsLib.OPS.paintImageMaskXObject,
+  ];
+
+  try {
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+
+      // Extract text
+      const textContent = await page.getTextContent();
+
+      text += textContent.items.map((data) => data.str).join(" ") + "\n";
+
+      // Check for images
+      const operatorList = await page.getOperatorList();
+
+      for (let j = 0; j < operatorList.fnArray.length; j++) {
+        if (imageOps.includes(operatorList.fnArray[j])) {
+          imgcount++;
+        }
+      }
+
+      page.cleanup();
+    }
+  } finally {
+    await loadingContent.destroy();
+  }
+
+  if (imgcount > 0) {
+    const buffer = await fs.readFile(Pathfile);
+    return await ocrPdf(buffer, Pathfile);
+  }
+
+  return text.trim();
+};
 
 const ocrPdf = async (data, filename) => {
   const response = await ai.models.generateContent({
@@ -56,4 +106,4 @@ const readFile = async (filePath, filename) => {
   return ocrPdf(data, filename);
 };
 
-export default readFile;
+export default analyzePdf;

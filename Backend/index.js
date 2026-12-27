@@ -7,7 +7,7 @@ import express from "express";
 import mongoose from "mongoose";
 import upload from "./server.js";
 import bcrypt from "bcrypt";
-import readFile from "./Services/pdfService.js";
+import analyzePdf from "./Services/pdfService.js";
 import extractText from "./Services/docService.js";
 import ImageExtract from "./Services/imageService.js";
 import main from "./config/mongoconfig.js";
@@ -138,7 +138,7 @@ app.post(
 
         try {
           if (file.mimetype === "application/pdf") {
-            response = await readFile(file.path, file.originalname);
+            response = await analyzePdf(file.path);
           } else if (
             file.mimetype ===
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
